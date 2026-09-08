@@ -3,6 +3,7 @@ import axios from 'axios'
 import dotenv from 'dotenv'
 import cors from 'cors'
 import pkg from 'pg'
+import cron from 'node-cron'
 import { rateLimit } from 'express-rate-limit'
 
 dotenv.config()
@@ -24,6 +25,18 @@ const pool = new Pool({
 })
 
 pool.connect().then(() => console.log('PostgreSQL connected')).catch(err => console.error('Database connection error:', err.message))
+
+cron.schedule('0 */6 * * *', async () => {
+	try
+	{
+		await pool.query('SELECT 1')
+		console.log(`[keep-alive] ping ok @ ${new Date().toISOString()}`)
+	}
+	catch (err)
+	{
+		console.error('[keep-alive] ping failed:', err.message)
+	}
+})
 
 app.get('/health', (req, res) => {
    return res.status(200).json({message: 'Server is running well.'}) 
